@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>Cat Wish Simulator</title>
+ 
+<style>
+body {
+    margin: 0;
+    font-family: Arial;
+    background: #020617;
+    color: white;
+    text-align: center;
+    overflow-x: hidden;
+}
+ 
+/* Баннер */
+.banner {
+    width: 100%;
+    height: 350px;
+    background: url("245E24E5-7927-4C48-BFD7-70BE9B87C90D.jpeg") center/cover no-repeat;
+}
+ 
+/* Анимация */
+.wish-animation {
+    position: fixed;
+    top:0;
+    left:0;
+    width:100%;
+    height:100%;
+    display:none;
+    justify-content:center;
+    align-items:center;
+    z-index:1000;
+}
+ 
+.ray {
+    width: 200px;
+    height: 600px;
+    border-radius: 100px;
+    animation: fall 1s ease forwards;
+}
+ 
+.blue { background: linear-gradient(#38bdf8, transparent); }
+.purple { background: linear-gradient(#a855f7, transparent); }
+.gold { background: linear-gradient(#facc15, transparent); }
+ 
+@keyframes fall {
+    from { transform: translateY(-800px); opacity:0; }
+    to { transform: translateY(0); opacity:1; }
+}
+ 
+/* Результаты */
+.results {
+    margin: 20px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 15px;
+}
+ 
+.item img {
+    width: 120px;
+    border-radius: 10px;
+}
+ 
+/* Кнопки */
+.buttons {
+    position: fixed;
+    bottom: 20px;
+    width: 100%;
+}
+ 
+button {
+    padding: 15px 25px;
+    margin: 10px;
+    font-size: 18px;
+    border: none;
+    border-radius: 10px;
+    cursor: pointer;
+}
+ 
+.one { background: #38bdf8; }
+.ten { background: #f59e0b; }
+ 
+/* История */
+.history {
+    margin-top: 20px;
+    max-height: 200px;
+    overflow-y: auto;
+    font-size: 14px;
+    opacity: 0.8;
+}
+</style>
+</head>
+ 
+<body>
+ 
+<div class="banner"></div>
+ 
+<div class="wish-animation" id="anim">
+    <div class="ray" id="ray"></div>
+</div>
+ 
+<div class="results" id="results"></div>
+ 
+<div class="history" id="history"></div>
+ 
+<div class="buttons">
+    <button class="one" onclick="wish(1)">Открутить 1 раз</button>
+    <button class="ten" onclick="wish(10)">Открутить 10 раз</button>
+</div>
+ 
+<audio id="sound" src="https://cdn.pixabay.com/audio/2022/03/15/audio_115b9b0c4c.mp3"></audio>
+ 
+<script>
+let pity4 = localStorage.getItem("pity4") || 0;
+let pity5 = localStorage.getItem("pity5") || 0;
+let historyLog = JSON.parse(localStorage.getItem("history")) || [];
+ 
+const items = {
+    three: [
+        {name: "Обычный корм", img: "https://via.placeholder.com/120"},
+    ],
+    four: [
+        {name: "Whiskas", img: "https://upload.wikimedia.org/wikipedia/commons/6/6f/Whiskas_logo.png"},
+        {name: "Kitekat", img: "https://upload.wikimedia.org/wikipedia/commons/3/3a/Kitekat_logo.png"},
+        {name: "Игрушка мышка", img: "https://cdn-icons-png.flaticon.com/512/616/616408.png"},
+    ],
+    five: [
+        {name: "Легендарный кот", img: "1C6B68CF-87F7-4B95-AE54-B297E41DB015.jpeg"},
+    ]
+};
+ 
+function save() {
+    localStorage.setItem("pity4", pity4);
+    localStorage.setItem("pity5", pity5);
+    localStorage.setItem("history", JSON.stringify(historyLog));
+}
+ 
+function getRandom(arr) {
+    return arr[Math.floor(Math.random() * arr.length)];
+}
+ 
+function roll() {
+    pity4++;
+    pity5++;
+ 
+    if (pity5 >= 90) {
+        pity5 = 0;
+        pity4 = 0;
+        return {rarity: 5, item: getRandom(items.five)};
+    }
+ 
+    if (pity4 >= 10) {
+        pity4 = 0;
+        return {rarity: 4, item: getRandom(items.four)};
+    }
+ 
+    let chance = Math.random();
+ 
+    if (chance < 0.01) {
+        pity5 = 0;
+        return {rarity: 5, item: getRandom(items.five)};
+    }
+    if (chance < 0.15) {
+        pity4 = 0;
+        return {rarity: 4, item: getRandom(items.four)};
+    }
+ 
+    return {rarity: 3, item: getRandom(items.three)};
+}
+ 
+/* АНИМАЦИЯ */
+function playAnimation(rarity) {
+    const anim = document.getElementById("anim");
+    const ray = document.getElementById("ray");
+ 
+    ray.className = "ray";
+ 
+    if (rarity === 5) ray.classList.add("gold");
+    else if (rarity === 4) ray.classList.add("purple");
+    else ray.classList.add("blue");
+ 
+    anim.style.display = "flex";
+ 
+    document.getElementById("sound").play();
+ 
+    setTimeout(() => {
+        anim.style.display = "none";
+    }, 1000);
+}
+ 
+function wish(count) {
+    const resultsDiv = document.getElementById("results");
+    resultsDiv.innerHTML = "";
+ 
+    let results = [];
+ 
+    for (let i = 0; i < count; i++) {
+        let res = roll();
+        results.push(res);
+ 
+        historyLog.unshift(`${res.item.name} (${res.rarity}★)`);
+    }
+ 
+    save();
+    updateHistory();
+ 
+    // анимация по лучшему результату
+    let best = Math.max(...results.map(r => r.rarity));
+    playAnimation(best);
+ 
+    setTimeout(() => {
+        results.forEach(res => {
+            let div = document.createElement("div");
+            div.className = "item";
+ 
+            div.innerHTML = `
+                <img src="${res.item.img}">
+                <p>${res.item.name} (${res.rarity}★)</p>
+            `;
+ 
+            resultsDiv.appendChild(div);
+        });
+    }, 1000);
+}
+ 
+/* История */
+function updateHistory() {
+    const historyDiv = document.getElementById("history");
+    historyDiv.innerHTML = historyLog.slice(0, 20).join("<br>");
+}
+ 
+updateHistory();
+</script>
+ 
+</body>
+</html>
+--
